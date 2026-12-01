@@ -166,6 +166,8 @@ function migreCats(s) {
   s.cats = neuf;
 }
 let S = load();
+// Demander au navigateur de ne pas effacer les données de l'appli quand le téléphone manque de place
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); } catch (e) {}
 const V = { g: null, tab: 'today', day: null, ver: 'txt', loadingVer: null, sel: new Set(), bv: 'read', bb: null, bc: 1, vback: 'chapters', q: '', qMax: 100, goto: null, pt: null, pg: null };
 
 function norm(s) {
@@ -195,7 +197,11 @@ function norm(s) {
   return s;
 }
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(LS_KEY)); if (s && s.start) return norm(s); } catch (e) {}
+  let brut = null;
+  try { brut = localStorage.getItem(LS_KEY); const s = JSON.parse(brut); if (s && s.start) return norm(s); } catch (e) {
+    // Données présentes mais illisibles : on en garde une copie de secours au lieu de les écraser
+    try { if (brut) localStorage.setItem(LS_KEY + '-secours', brut); } catch (e2) {}
+  }
   return norm();
 }
 // Catégorie d'un verset surligné (les anciens surlignages vont dans la première catégorie)
@@ -1865,6 +1871,9 @@ async function linkProfil(code) {
   if (r.status === 404) throw new Error('inconnu');
   if (!r.ok) throw new Error('réseau');
   P = { code, rev: 0, last: 0 }; saveP();
+  // On rejoint un parcours existant : sa date de début l'emporte sur celle de cet appareil
+  // (sinon un « Commencer » tapé ici par erreur remplacerait la date des autres appareils)
+  delete S.mt.start; saveQuiet();
   if (!await syncNow()) throw new Error('réseau');
 }
 function profilStatusText() {
