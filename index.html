@@ -23,6 +23,10 @@ try{var s=JSON.parse(localStorage.getItem("bible-an-v1"))||{},t=s.theme||"auto";
       <h1>Bible en un an</h1>
       <p class="sub" id="sub">Lundi – samedi · Louis Segond 1910</p>
     </div>
+    <form class="top-search" id="top-search" role="search" autocomplete="off">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+      <input type="search" id="top-q" placeholder="Rechercher un verset" aria-label="Rechercher un verset ou un mot dans la Bible (par exemple Jean 3:16)" enterkeyhint="search">
+    </form>
   </div>
 </header>
 

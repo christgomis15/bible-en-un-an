@@ -16,7 +16,8 @@ function lecture(l) {
   const h = Number.isInteger(l.h) && l.h >= 0 && l.h <= 23 ? l.h : 7;
   if (typeof l.start !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(l.start)) return null;
   const lus = Array.isArray(l.lus) ? [...new Set(l.lus.filter(n => Number.isInteger(n) && n >= 1 && n <= 400))].sort((a, b) => a - b) : [];
-  return { h, start: l.start, lus };
+  const ordre = ['nt', 'mix'].includes(l.ordre) ? l.ordre : undefined; // ordre de lecture du plan (canon par défaut)
+  return ordre ? { h, start: l.start, ordre, lus } : { h, start: l.start, lus };
 }
 function fuseau(tz) {
   try { new Intl.DateTimeFormat('fr', { timeZone: tz }); return tz; } catch (e) { return 'Europe/Paris'; }

@@ -190,6 +190,7 @@ function norm(s) {
   s.jeux = Object.assign({ qp: 'tout', src: 'connus', niv: 'facile' }, s.jeux);
   for (const g of ['qcm', 'trous']) s.jeux[g] = Object.assign({ n: 0, best: 0 }, s.jeux[g]);
   s.mt = s.mt && typeof s.mt === 'object' ? s.mt : {}; // dates de modification (synchronisation entre appareils)
+  s.ordre = ['canon', 'nt', 'mix'].includes(s.ordre) ? s.ordre : 'canon'; // ordre de lecture du plan
   s.prenom = typeof s.prenom === 'string' ? s.prenom.slice(0, 30) : '';
   s.pri = Object.assign({ enf: '', fam: '', n: 0, fait: {} }, s.pri); // Prier avec la Parole : prénoms, nombre de temps de prière
   if (!s.pri.fait || typeof s.pri.fait !== 'object') s.pri.fait = {};
@@ -273,6 +274,7 @@ function render() {
   if (accueil) { view.append(welcome()); return; }
   const fn = { today: viewToday, bible: viewBible, prayer: viewPriere, games: viewGames, plan: viewPlan, progress: viewProgress, settings: viewSettings }[V.tab];
   view.append(...[].concat(fn()).filter(Boolean));
+  if (topQ && document.activeElement !== topQ) topQ.value = V.tab === 'bible' && V.bv === 'search' ? V.q : '';
   window.scrollTo(0, 0);
   if (V.goto) { const sp = verseEl(V.goto); V.goto = null; if (sp) { sp.scrollIntoView({ block: 'center' }); sp.classList.add('flash'); } }
   setupChapbar();
@@ -291,7 +293,7 @@ function obHead(i) {
     h('div', { class: 'pri-dots ob-dots', 'aria-hidden': 'true' }, OB_ETAPES.map((_, k) => h('i', { class: k === i ? 'on' : k < i ? 'ok' : '' }))));
 }
 function welcome() {
-  if (!V.ob) V.ob = { i: 0, date: null, vers: true, lect: true };
+  if (!V.ob) V.ob = { i: 0, date: null, vers: true, lect: true, ordre: 'canon' };
   const i = V.ob.i;
   const body = [obAccueil, obProfil, obParole, obPlan][i]();
   return h('div', { class: 'ob' }, obHead(i), ...[].concat(body).filter(Boolean));
@@ -390,7 +392,8 @@ function obParole() {
       h('p', { class: 'small muted' }, 'Vous pourrez changer cela à tout moment dans Réglages.'),
       h('button', { class: 'btn block', onclick: () => obGo(3) }, 'Continuer ›'))];
 }
-// Étape 3 : date de départ, rappels, notifications, puis démarrage
+const premiereLecture = o => { const p = planPour(o), d = p && p[0]; return d ? d.s.map(([b, c1, c2]) => BOOKS[b][0] + ' ' + (c1 === c2 ? c1 : c1 + '–' + c2)).join(' ; ') : ''; };
+// Étape 3 : date de départ, ordre de lecture, rappels, notifications, puis démarrage
 function obPlan() {
   const t = today(), lundi = nextMonday(addDays(t, 1));
   const auj = t.getDay() === 0 ? addDays(t, 1) : t; // pas de lecture le dimanche
@@ -408,7 +411,7 @@ function obPlan() {
   const status = h('p', { class: 'small' });
   const demarrer = async avecNotif => {
     let d = parseISO(V.ob.date || iso(auj)); if (d.getDay() === 0) d = addDays(d, 1);
-    S.start = iso(d); S.vOff = !V.ob.vers; S.lect.on = !!(avecNotif && V.ob.lect); save();
+    S.start = iso(d); S.ordre = V.ob.ordre; applyOrdre(); S.vOff = !V.ob.vers; S.lect.on = !!(avecNotif && V.ob.lect); save();
     if (avecNotif && (V.ob.vers || V.ob.lect)) {
       status.className = 'small muted'; status.textContent = 'Activation des notifications…';
       try { await pushOn(); } catch (e) { alert('Les notifications n’ont pas pu être activées. Vous pourrez réessayer dans Réglages.'); }
@@ -420,6 +423,10 @@ function obPlan() {
     h('div', { class: 'card' },
       h('h2', null, 'Votre plan de lecture'),
       h('p', { class: 'small' }, 'Toute la Bible en ', h('b', null, '312 jours de lecture'), ', du lundi au samedi. Chaque jour : un passage, quelques questions pour méditer et un verset à retenir.'),
+      h('label', { class: 'f' }, 'Par où voulez-vous commencer ?'),
+      h('div', { class: 'ob-opts', role: 'radiogroup' }, Object.entries(ORDRES).map(([o, [t1, d]]) => h('button', { class: 'ob-opt' + (V.ob.ordre === o ? ' on' : ''), role: 'radio', 'aria-checked': V.ob.ordre === o ? 'true' : 'false', onclick: () => { V.ob.ordre = o; rerender(); } },
+        h('span', { class: 'ob-radio' }), h('span', null, h('b', null, t1), h('small', null, d))))),
+      h('p', { class: 'small muted' }, 'Premier jour : ', h('b', null, premiereLecture(V.ob.ordre)), '.'),
       h('label', { class: 'f' }, 'Quand voulez-vous commencer ?'),
       h('div', { class: 'ob-opts' }, choix.map(([v, t1, d]) => h('button', { class: 'ob-opt' + (V.ob.date === v ? ' on' : ''), role: 'radio', 'aria-checked': V.ob.date === v ? 'true' : 'false', onclick: () => { V.ob.date = v; rerender(); } },
         h('span', { class: 'ob-radio' }), h('span', null, h('b', null, t1), h('small', null, d))))),
@@ -436,6 +443,53 @@ function obPlan() {
           h('p', { class: 'ob-later' }, h('button', { class: 'sel-link', onclick: () => demarrer(false) }, 'Commencer sans notifications'))]
         : h('button', { class: 'btn block', onclick: () => demarrer(false) }, 'Commencer mon plan'),
       status)];
+}
+/* ---------- Ordre de lecture : dans l'ordre, Nouveau Testament d'abord, ou un mélange des deux ----------
+   Les 312 lectures restent les mêmes ; seul leur ordre change. PLAN est la liste dans l'ordre choisi (S.ordre). */
+const ORDRES = {
+  canon: ['Toute la Bible dans l’ordre', 'De la Genèse à l’Apocalypse'],
+  nt: ['Le Nouveau Testament d’abord', 'De Matthieu à l’Apocalypse, puis de la Genèse à Malachie'],
+  mix: ['Un mélange des deux', 'Environ 1 jour sur 4 dans le Nouveau Testament : les deux se terminent ensemble']
+};
+// Même calcul dans api/envoyer.js (rappel de lecture)
+function ordrePlan(o, base) {
+  const N = base.length, nAT = base.findIndex(d => d.s[0][0] >= 39), nNT = N - nAT;
+  const at = Array.from({ length: nAT }, (_, i) => i), nt = Array.from({ length: nNT }, (_, i) => nAT + i);
+  if (o === 'nt') return [...nt, ...at];
+  if (o === 'mix') { const out = []; let i = 0, j = 0; for (let k = 0; k < N; k++) out.push(Math.ceil((k + 1) * nNT / N) > Math.ceil(k * nNT / N) ? nt[j++] : at[i++]); return out; }
+  return at.concat(nt);
+}
+let ORDRE_IDX = null;
+// Le jour « Zacharie 14 ; Malachie 1–4 ; Matthieu 1 » chevauche les deux Testaments : hors de l'ordre classique,
+// Matthieu 1 passe au jour suivant (« Matthieu 1–5 »), pour que chaque Testament commence et finisse proprement.
+function planPour(o) {
+  const base = window.BIBLE_PLAN; if (!base) return null;
+  let b = base;
+  if (o !== 'canon') {
+    const k = base.findIndex(d => d.s.some(x => x[0] >= 39) && d.s.some(x => x[0] < 39));
+    const nx = base[k + 1];
+    if (k >= 0 && nx) {
+      const at = base[k].s.filter(x => x[0] < 39), nt = base[k].s.filter(x => x[0] >= 39), l = nt[nt.length - 1];
+      if (nt.length === 1 && nx.s[0][0] === l[0] && nx.s[0][1] === l[2] + 1) {
+        let c = 0; try { for (let ch = l[1]; ch <= l[2]; ch++) c += LSG[l[0]][ch - 1].join(' ').length; } catch (e) { c = Math.round(base[k].n / 6); }
+        b = base.slice();
+        b[k] = { s: at, n: base[k].n - c };
+        b[k + 1] = { s: [[l[0], l[1], nx.s[0][2]], ...nx.s.slice(1)], n: nx.n + c };
+      }
+    }
+  }
+  return ordrePlan(o, base).map(i => b[i]);
+}
+function applyOrdre() {
+  if (!window.BIBLE_PLAN) return;
+  ORDRE_IDX = ordrePlan(S.ordre, window.BIBLE_PLAN); PLAN = planPour(S.ordre);
+}
+// Changer d'ordre en cours de route : les lectures déjà faites restent cochées (à leur nouvelle place)
+function setOrdre(o) {
+  if (o === S.ordre || !(o in ORDRES)) return;
+  const avant = ORDRE_IDX || ordrePlan(S.ordre, window.BIBLE_PLAN), apres = ordrePlan(o, window.BIBLE_PLAN), done = {};
+  for (const [k, v] of Object.entries(S.done)) { const n = apres.indexOf(avant[k - 1]) + 1; if (n > 0) done[n] = v; }
+  S.done = done; S.ordre = o; applyOrdre(); save();
 }
 function startOn(s) {
   if (!s) return;
@@ -1366,15 +1420,17 @@ function stepChapter(d) {
   else if (c > LSG[b].length) { if (b === BOOKS.length - 1) return; b++; c = 1; }
   openBible(b, c);
 }
+// Recherche d'un verset (référence comme « Jean 3:16 ») ou d'un mot : barre en haut de l'écran, sur toutes les pages
+function chercher(q) {
+  q = (q || '').trim(); if (!q || !LSG) return;
+  const r = parseRef(q);
+  if (r) { V.q = ''; openBible(r.b, r.c, r.v); return; }
+  V.tab = 'bible'; V.q = q; V.qMax = 100; V.bv = 'search'; render();
+}
+const topQ = document.getElementById('top-q');
+document.getElementById('top-search').addEventListener('submit', e => { e.preventDefault(); chercher(topQ.value); topQ.blur(); });
 function viewBible() {
-  const qIn = h('input', { type: 'search', id: 'bible-q', value: V.q, placeholder: 'Un mot ou une référence (Jean 3:16)', 'aria-label': 'Rechercher dans la Bible', enterkeyhint: 'search' });
-  const form = h('form', { class: 'bible-search', role: 'search', onsubmit: e => {
-    e.preventDefault(); const q = qIn.value.trim(); if (!q) return;
-    const r = parseRef(q);
-    if (r) { V.q = ''; openBible(r.b, r.c, r.v); return; }
-    V.q = q; V.qMax = 100; V.bv = 'search'; render();
-  } }, qIn, h('button', { class: 'btn', type: 'submit' }, 'Chercher'));
-  const out = [h('div', { class: 'card bible-top' }, form)];
+  const out = [];
   if (V.bv === 'books') out.push(...bookPicker());
   else if (V.bv === 'chapters') out.push(chapterPicker(V.bb));
   else if (V.bv === 'verses') out.push(versePicker(V.bb, V.bc));
@@ -1411,9 +1467,12 @@ function bookPicker() {
       const b = from + i;
       V.bb = b; if (LSG[b].length === 1) { V.bc = 1; V.bv = 'verses'; V.vback = 'books'; } else V.bv = 'chapters'; render();
     } }, x[0])));
+  const { b, c } = S.pos;
   return [
-    h('div', { class: 'card' }, h('div', { class: 'picker-head' }, h('h2', null, 'Ancien Testament'), h('button', { class: 'sel-link', onclick: () => { V.bv = 'read'; render(); } }, 'Fermer')), grid(0, 39)),
-    h('div', { class: 'card' }, h('h2', null, 'Nouveau Testament'), grid(39, 66))];
+    h('button', { class: 'card resume-read', onclick: () => { V.bv = 'read'; render(); } },
+      h('span', { class: 'rr-ic' }, '📖'), h('span', null, h('small', null, 'Reprendre la lecture'), h('b', null, `${BOOKS[b][0]} ${c}`)), h('span', { class: 'rr-go' }, '›')),
+    h('div', { class: 'card' }, h('div', { class: 'picker-head' }, h('h2', null, 'Ancien Testament'), h('span', { class: 'small muted' }, '39 livres')), grid(0, 39)),
+    h('div', { class: 'card' }, h('div', { class: 'picker-head' }, h('h2', null, 'Nouveau Testament'), h('span', { class: 'small muted' }, '27 livres')), grid(39, 66))];
 }
 function chapterPicker(b) {
   return h('div', { class: 'card' },
@@ -1924,19 +1983,20 @@ function newCode() { const a = new Uint32Array(9); crypto.getRandomValues(a); re
 const profilUrl = code => `${SITE}/?profil=${fmtCode(code)}`;
 // Dates de modification : relevées automatiquement à chaque enregistrement (save)
 let snap = snapOf(S);
-function snapOf(s) { return { done: { ...s.done }, hl: { ...s.hl }, start: s.start, cats: JSON.stringify(s.cats), prenom: s.prenom || '', pri: JSON.stringify([s.pri.enf, s.pri.fam]) }; }
+function snapOf(s) { return { done: { ...s.done }, hl: { ...s.hl }, start: s.start, ordre: s.ordre, cats: JSON.stringify(s.cats), prenom: s.prenom || '', pri: JSON.stringify([s.pri.enf, s.pri.fam]) }; }
 function stamp() {
   if (!snap) { snap = snapOf(S); return; }
   const now = Date.now(), mt = S.mt;
   for (const k of new Set([...Object.keys(snap.done), ...Object.keys(S.done)])) if (snap.done[k] !== S.done[k]) mt['d' + k] = now;
   for (const k of new Set([...Object.keys(snap.hl), ...Object.keys(S.hl)])) if (snap.hl[k] !== S.hl[k]) mt['h' + k] = now;
   if (snap.start !== S.start) mt.start = now;
+  if (snap.ordre !== S.ordre) mt.ordre = now;
   if (snap.cats !== JSON.stringify(S.cats)) mt.cats = now;
   if (snap.prenom !== (S.prenom || '')) mt.prenom = now;
   if (snap.pri !== JSON.stringify([S.pri.enf, S.pri.fam])) mt.pri = now;
   snap = snapOf(S);
 }
-const syncData = () => ({ v: 1, start: S.start, done: S.done, hl: S.hl, cats: S.cats, prenom: S.prenom || '', pri: { enf: S.pri.enf, fam: S.pri.fam, n: S.pri.n }, jeux: { qcm: S.jeux.qcm, trous: S.jeux.trous }, mt: S.mt });
+const syncData = () => ({ v: 1, start: S.start, ordre: S.ordre, done: S.done, hl: S.hl, cats: S.cats, prenom: S.prenom || '', pri: { enf: S.pri.enf, fam: S.pri.fam, n: S.pri.n }, jeux: { qcm: S.jeux.qcm, trous: S.jeux.trous }, mt: S.mt });
 // Réunit la progression d'un autre appareil (r) avec celle-ci
 function mergeRemote(r) {
   const mtL = S.mt, mtR = r.mt || {}, mt = { ...mtL };
@@ -1954,12 +2014,12 @@ function mergeRemote(r) {
   };
   S.done = map(S.done, r.done, 'd');
   S.hl = map(S.hl, r.hl, 'h');
-  for (const k of ['start', 'cats']) { const w = win(k); if (w === 'r' || (w === '=' && r[k])) S[k] = r[k]; take(k); }
+  for (const k of ['start', 'ordre', 'cats']) { const w = win(k); if (w === 'r' || (w === '=' && r[k])) S[k] = r[k]; take(k); }
   { const w = win('prenom'); if (w === 'r' || (w === '=' && !S.prenom && r.prenom)) S.prenom = r.prenom || ''; take('prenom'); }
   if (r.pri) { const w = win('pri'); if (w === 'r' || (w === '=' && !S.pri.enf && !S.pri.fam)) { S.pri.enf = r.pri.enf || ''; S.pri.fam = r.pri.fam || ''; } take('pri'); S.pri.n = Math.max(S.pri.n, r.pri.n || 0); }
   for (const g of ['qcm', 'trous']) { const o = (r.jeux || {})[g] || {}; S.jeux[g] = { n: Math.max(S.jeux[g].n, o.n || 0), best: Math.max(S.jeux[g].best, o.best || 0) }; }
   S.mt = mt;
-  S = norm(S);
+  S = norm(S); applyOrdre();
 }
 // Chiffrement
 const TXT = new TextEncoder();
@@ -2018,7 +2078,7 @@ async function linkProfil(code) {
   P = { code, rev: 0, last: 0 }; saveP();
   // On rejoint un parcours existant : sa date de début l'emporte sur celle de cet appareil
   // (sinon un « Commencer » tapé ici par erreur remplacerait la date des autres appareils)
-  delete S.mt.start; saveQuiet();
+  delete S.mt.start; delete S.mt.ordre; saveQuiet();
   if (!await syncNow()) throw new Error('réseau');
 }
 function profilStatusText() {
@@ -2104,6 +2164,12 @@ function viewSettings() {
     ...pushCard(),
     catsCard(),
     lectureCard(),
+    h('div', { class: 'card' }, h('h2', null, 'Ordre de lecture'),
+      h('div', { class: 'ob-opts', role: 'radiogroup' }, Object.entries(ORDRES).map(([o, [t1, d]]) => h('button', { class: 'ob-opt' + (S.ordre === o ? ' on' : ''), role: 'radio', 'aria-checked': S.ordre === o ? 'true' : 'false', onclick: () => {
+        if (o === S.ordre) return;
+        if (Object.keys(S.done).length && !confirm('Changer l’ordre de lecture ?\n\nLes lectures déjà faites restent cochées. Les lectures des jours à venir changent.')) return;
+        setOrdre(o); rerender(); } },
+        h('span', { class: 'ob-radio' }), h('span', null, h('b', null, t1), h('small', null, d)))))),
     h('div', { class: 'card' }, h('h2', null, 'Date de départ'),
       h('p', { class: 'muted small' }, 'Changer la date décale tout le calendrier. Vos jours déjà lus restent enregistrés.'),
       startIn, h('p', null, h('button', { class: 'btn alt', onclick: () => { if (startIn.value) { startOn(startIn.value); V.tab = 'settings'; render(); } } }, 'Appliquer')),
@@ -2253,11 +2319,11 @@ async function sendSub(sub, method) {
   if (!r.ok) throw new Error('serveur ' + r.status);
 }
 // Rappel de lecture : le serveur a besoin de l'heure, de la date de départ et des jours déjà lus (pour se taire une fois la lecture faite)
-const lectureInfo = () => S.lect.on && S.start ? { h: S.lect.h, start: S.start, lus: Object.keys(S.done).map(Number) } : null;
+const lectureInfo = () => S.lect.on && S.start ? { h: S.lect.h, start: S.start, ordre: S.ordre, lus: Object.keys(S.done).map(Number) } : null;
 let lectSig = null, lectT = 0;
 function syncLecture() {
   if (!pushSub || !S.lect.on) return;
-  const sig = [S.start, Object.keys(S.done).sort().join(','), S.lect.h].join('|');
+  const sig = [S.start, S.ordre, Object.keys(S.done).sort().join(','), S.lect.h].join('|');
   if (sig === lectSig) return;
   lectSig = sig; clearTimeout(lectT);
   lectT = setTimeout(() => sendSub(pushSub, 'POST').catch(() => { lectSig = null; }), 1500);
@@ -2396,10 +2462,10 @@ function openLecture() {
 }
 /* ---------- Démarrage ---------- */
 applyTheme();
-document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => { if (b.dataset.tab === 'prayer' && V.tab === 'prayer') { V.pt = null; V.pg = null; } V.tab = b.dataset.tab; if (V.tab === 'today') V.day = null; if (V.tab === 'bible') V.bv = 'read'; render(); }));
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => { if (b.dataset.tab === 'prayer' && V.tab === 'prayer') { V.pt = null; V.pg = null; } V.tab = b.dataset.tab; if (V.tab === 'today') V.day = null; if (V.tab === 'bible') V.bv = 'books'; render(); }));
 
 if (window.BIBLE_LSG && window.BIBLE_PLAN) {
-  LSG = TEXTS.lsg = window.BIBLE_LSG; PLAN = window.BIBLE_PLAN; TOTAL_CHARS = PLAN.reduce((a, d) => a + d.n, 0); render();
+  LSG = TEXTS.lsg = window.BIBLE_LSG; applyOrdre(); TOTAL_CHARS = PLAN.reduce((a, d) => a + d.n, 0); render();
   if (P) syncNow();
   profilFromUrl();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') schedSync(300); });

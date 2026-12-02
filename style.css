@@ -571,3 +571,19 @@ html[data-theme="veillee"] .ob-opt{background:rgba(255,255,255,.04)}
 html[data-theme="veillee"] .ob-hero{background:rgba(217,183,112,.14);color:var(--ink)}
 .ob-hour{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:.9rem;font-weight:600}
 body.ob-on .fab{display:none}
+/* Barre de recherche en haut de l'écran, sur toutes les pages */
+.top-in{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top-in>div{flex:none}
+.top-search{position:relative;flex:1;max-width:260px;min-width:0}
+.top-search svg{position:absolute;left:11px;top:50%;width:17px;height:17px;transform:translateY(-50%);fill:none;stroke:var(--muted);stroke-width:2.2;stroke-linecap:round;pointer-events:none}
+.top-search input{width:100%;box-sizing:border-box;font:inherit;font-size:.9rem;padding:9px 12px 9px 34px;border:1px solid var(--line);border-radius:99px;background:var(--card,#fff);color:var(--ink);-webkit-appearance:none;appearance:none}
+.top-search input::placeholder{color:var(--muted)}
+.top-search input:focus{outline:2px solid var(--brand);outline-offset:0;border-color:transparent}
+html[data-theme="veillee"] .top-search input{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14)}
+@media (max-width:380px){.top h1{font-size:.92rem}.top-search input{font-size:.85rem;padding-left:31px}.top-search svg{left:10px}}
+/* Onglet Bible : reprendre la lecture, au-dessus de la liste des livres */
+.resume-read{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.resume-read small{display:block;color:var(--muted);font-size:.8rem;font-weight:600}
+.resume-read b{display:block;font-size:1.1rem}
+.rr-ic{width:44px;height:44px;border-radius:14px;background:var(--gold-soft);display:flex;align-items:center;justify-content:center;font-size:1.3rem}
+.rr-go{font-size:1.5rem;color:var(--brand);font-weight:700}
