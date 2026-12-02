@@ -168,7 +168,7 @@ function migreCats(s) {
 let S = load();
 // Demander au navigateur de ne pas effacer les données de l'appli quand le téléphone manque de place
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); } catch (e) {}
-const V = { g: null, tab: 'today', day: null, ver: 'txt', loadingVer: null, sel: new Set(), bv: 'read', bb: null, bc: 1, vback: 'chapters', q: '', qMax: 100, goto: null, pt: null, pg: null };
+const V = { g: null, tab: 'today', day: null, ver: 'txt', loadingVer: null, sel: new Set(), bv: 'read', bb: null, bc: 1, vback: 'chapters', q: '', qMax: 100, goto: null, pt: null, pg: null, ob: null };
 
 function norm(s) {
   s = Object.assign({ start: null, done: {}, font: 19, remind: '06:30' }, s || {});
@@ -268,7 +268,9 @@ function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === V.tab));
   view.replaceChildren();
   clearSel();
-  if (!S.start && V.tab !== 'bible' && V.tab !== 'games' && V.tab !== 'prayer') { view.append(welcome()); return; }
+  const accueil = !S.start && V.tab !== 'bible' && V.tab !== 'games' && V.tab !== 'prayer';
+  document.body.classList.toggle('ob-on', accueil); // parcours d'accueil : pas de bouton ✨ pour ne pas distraire
+  if (accueil) { view.append(welcome()); return; }
   const fn = { today: viewToday, bible: viewBible, prayer: viewPriere, games: viewGames, plan: viewPlan, progress: viewProgress, settings: viewSettings }[V.tab];
   view.append(...[].concat(fn()).filter(Boolean));
   window.scrollTo(0, 0);
@@ -276,21 +278,164 @@ function render() {
   setupChapbar();
 }
 
+/* ---------- Premier lancement : parcours d'accueil en 4 étapes ----------
+   0 Bienvenue · 1 Mon profil · 2 La Parole de Dieu dans la journée (pourquoi, combien de fois) · 3 Le plan et les notifications.
+   Tant que le plan n'a pas de date de départ (S.start), c'est ce parcours qui s'affiche. */
+const OB_ETAPES = ['Bienvenue', 'Mon profil', 'La Parole dans la journée', 'Mon plan et mes rappels'];
+const iosSansIcone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone);
+function obGo(i) { V.ob.i = i; render(); window.scrollTo(0, 0); }
+function obHead(i) {
+  return h('div', { class: 'ob-head' },
+    i > 0 ? h('button', { class: 'sel-link', onclick: () => obGo(i - 1) }, '‹ Retour') : h('span'),
+    h('span', { class: 'ob-step' }, `Étape ${i + 1} sur ${OB_ETAPES.length}`),
+    h('div', { class: 'pri-dots ob-dots', 'aria-hidden': 'true' }, OB_ETAPES.map((_, k) => h('i', { class: k === i ? 'on' : k < i ? 'ok' : '' }))));
+}
 function welcome() {
-  const def = nextMonday(today()); const t = today();
-  const input = h('input', { type: 'date', value: iso(t.getDay() === 1 ? t : def) });
-  return h('div', { class: 'card' },
-    h('h2', null, 'Bienvenue 👋'),
-    h('p', null, 'Ce plan vous fait lire et méditer toute la Bible en une année : ', h('b', null, '312 jours de lecture, du lundi au samedi'), ', avec le dimanche pour se reposer et faire le point.'),
-    h('p', { class: 'muted small' }, 'Chaque jour : un passage (8 à 16 minutes de lecture), quelques questions de méditation, et un verset à retenir.'),
-    h('label', { class: 'f' }, 'Date du premier jour de lecture'),
-    input,
+  if (!V.ob) V.ob = { i: 0, date: null, vers: true, lect: true };
+  const i = V.ob.i;
+  const body = [obAccueil, obProfil, obParole, obPlan][i]();
+  return h('div', { class: 'ob' }, obHead(i), ...[].concat(body).filter(Boolean));
+}
+// Étape 0 : ce que fait l'appli, et ce qui va suivre
+function obAccueil() {
+  const item = (ic, t, d) => h('li', null, h('span', { class: 'ob-ic' }, ic), h('div', null, h('b', null, t), h('small', null, d)));
+  return [
+    h('div', { class: 'card ob-hero' },
+      h('div', { class: 'kicker' }, 'Bible en un an'),
+      h('h2', null, 'Bienvenue 👋'),
+      h('p', null, 'Cette appli vous accompagne pour ', h('b', null, 'lire toute la Bible en une année'), ' et pour garder la Parole de Dieu dans votre cœur, chaque jour.')),
+    h('div', { class: 'card' },
+      h('ul', { class: 'ob-list' },
+        item('📖', 'Une lecture par jour', '312 jours, du lundi au samedi, 8 à 16 minutes. Le dimanche pour se reposer.'),
+        item('✨', 'La Parole de Dieu dans la journée', 'Un court verset d’encouragement, aux heures que vous choisissez.'),
+        item('🙏', 'Prier avec la Parole', 'Des versets et des prières pour adorer, remercier et intercéder.'),
+        item('🎯', 'Des jeux', 'Un quiz et des versets à compléter pour retenir ce qu’on lit.')),
+      h('p', { class: 'small muted' }, 'Préparons votre parcours en 3 petites étapes : votre profil, la Parole dans la journée, puis votre plan et vos rappels. Cela prend une minute.'),
+      h('button', { class: 'btn block', onclick: () => obGo(1) }, 'C’est parti ›')),
+    window.crypto && crypto.subtle ? h('div', { class: 'card' },
+      h('details', { class: 'more-hours' }, h('summary', null, 'J’ai déjà commencé sur un autre appareil'),
+        h('p', { class: 'small' }, 'Tapez le code personnel affiché sur votre autre appareil, dans Réglages → Mon profil. Vous retrouverez ici toute votre progression.'),
+        linkForm(() => { if (S.start) { V.ob = null; V.tab = 'today'; render(); } else obGo(2); }))) : null];
+}
+// Étape 1 : prénom et profil (code personnel pour retrouver sa progression)
+function obProfil() {
+  const prenomIn = h('input', { type: 'text', value: S.prenom || '', placeholder: 'Votre prénom', maxlength: 30, autocomplete: 'given-name',
+    oninput: e => { S.prenom = e.target.value.trim().slice(0, 30); save(); } });
+  const card = [h('h2', null, 'Votre profil'),
+    h('label', { class: 'f' }, 'Comment vous appelez-vous ? (facultatif)'), prenomIn,
+    h('p', { class: 'small muted' }, 'Pour vous saluer chaque jour par votre prénom.')];
+  const suite = h('button', { class: 'btn block', onclick: () => obGo(2) }, 'Continuer ›');
+  if (!(window.crypto && crypto.subtle)) return h('div', { class: 'card' }, ...card, suite);
+  card.push(h('hr', { class: 'sep' }), h('h3', null, 'Votre code personnel'));
+  if (!P) {
+    const status = h('p', { class: 'small' });
+    card.push(
+      h('p', { class: 'small' }, 'Avec un profil, votre progression est ', h('b', null, 'gardée en sécurité'), ' : si vous changez de téléphone, ou si le téléphone efface ses données, vous retrouvez tout avec votre code. Vous pouvez aussi continuer sur une tablette ou un ordinateur.'),
+      h('p', { class: 'small muted' }, 'Pas d’inscription, pas d’e-mail, pas de mot de passe : l’appli vous donne simplement un code.'),
+      h('button', { class: 'btn block', onclick: async e => { e.target.disabled = true; status.className = 'small muted'; status.textContent = 'Création de votre profil…';
+        try { await createProfil(); if (!P || !P.last) throw new Error('réseau'); render(); }
+        catch (err) { P = null; saveP(); e.target.disabled = false; status.className = 'small ko-txt'; status.textContent = 'Impossible de joindre le serveur. Vérifiez votre connexion, ou créez votre profil plus tard dans Réglages.'; } } }, 'Créer mon profil'),
+      status,
+      h('p', { class: 'ob-later' }, h('button', { class: 'sel-link', onclick: () => obGo(2) }, 'Plus tard')));
+    return h('div', { class: 'card' }, ...card);
+  }
+  const code = fmtCode(P.code);
+  const copy = h('button', { class: 'btn alt', onclick: async () => { try { await navigator.clipboard.writeText(code); copy.textContent = 'Copié ✓'; setTimeout(() => { copy.textContent = 'Copier'; }, 1500); } catch (e) { prompt('Votre code :', code); } } }, 'Copier');
+  card.push(
+    h('p', { class: 'small ok-txt' }, '✓ Votre profil est créé'),
+    h('div', { class: 'code-big' }, code),
+    h('p', { class: 'small' }, h('b', null, 'Gardez ce code précieusement'), ' : c’est la seule clé de votre profil. Le plus simple est de vous l’envoyer sur WhatsApp, ou d’en faire une capture d’écran.'),
     h('p', null,
-      h('button', { class: 'btn', onclick: () => startOn(input.value) }, 'Commencer'),
-      h('button', { class: 'btn alt', onclick: () => startOn(iso(today())) }, 'Commencer aujourd’hui')),
-    window.crypto && crypto.subtle ? h('details', { class: 'more-hours' }, h('summary', null, 'J’ai déjà commencé sur un autre appareil'),
-      h('p', { class: 'small' }, 'Tapez le code personnel affiché dans Réglages → Mon profil sur votre autre appareil :'),
-      linkForm(() => { V.tab = 'today'; render(); })) : null);
+      h('button', { class: 'btn', onclick: () => window.open('https://wa.me/?text=' + encodeURIComponent(`Mon code personnel « Bible en un an » : ${code}\nÀ garder précieusement. Pour relier un appareil : ${profilUrl(P.code)}`), '_blank', 'noopener') }, 'M’envoyer le code sur WhatsApp'),
+      copy),
+    h('p', { class: 'small muted' }, 'Vous le retrouverez à tout moment dans Réglages → Mon profil.'),
+    suite);
+  return h('div', { class: 'card' }, ...card);
+}
+// Étape 2 : pourquoi recevoir un verset, et combien de fois par jour
+function obParole() {
+  const hs = myHours();
+  const same = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
+  const setHours = l => { S.pushHours = [...new Set(l)].sort((a, b) => a - b); save(); rerender(); };
+  const OPTIONS = [
+    ['1 fois par jour', 'le matin, à 6 h', [6]],
+    ['3 fois par jour', 'à 6 h, 12 h et 18 h · conseillé', HEURES_DEFAUT],
+    ['5 fois par jour', 'à 6 h, 9 h, 12 h, 15 h et 18 h', [6, 9, 12, 15, 18]],
+    ['Toutes les heures', 'de 7 h à 21 h', Array.from({ length: 15 }, (_, k) => k + 7)]];
+  const autre = !OPTIONS.some(o => same(hs, o[2]));
+  const grid = h('div', { class: 'hour-grid', role: 'group', 'aria-label': 'Heures choisies' },
+    Array.from({ length: 24 }, (_, k) => h('button', {
+      class: 'hour-chip' + (hs.includes(k) ? ' on' : ''), 'aria-pressed': hs.includes(k) ? 'true' : 'false',
+      onclick: () => { if (hs.includes(k)) { if (hs.length > 1) setHours(hs.filter(x => x !== k)); } else setHours([...hs, k]); } }, `${pad(k)} h`)));
+  const ex = (window.VERSETS || [])[1];
+  return [
+    h('div', { class: 'card hour-verse ob-why' },
+      h('div', { class: 'kicker' }, 'Pourquoi recevoir un verset ?'),
+      h('blockquote', null, '« C’est de l’abondance du cœur que la bouche parle. »'),
+      h('p', { class: 'ref' }, 'Luc 6:45')),
+    h('div', { class: 'card' },
+      h('h2', null, 'La Parole de Dieu dans la journée'),
+      h('p', null, 'Ce qui remplit notre cœur finit par sortir de notre bouche et par guider notre vie. Alors, à des moments que vous choisissez, l’appli vous envoie ', h('b', null, 'un court verset'), ' qui vous encourage et vous rappelle que ', h('b', null, 'vous êtes béni'), ' et que ', h('b', null, 'Dieu n’abandonne jamais ses enfants'), '.'),
+      h('p', { class: 'small muted' }, 'Au fil des jours, votre cœur se remplit de sa Parole, même au milieu d’une journée chargée.'),
+      ex ? h('div', { class: 'ob-ex' }, h('small', null, 'Par exemple'), h('p', null, `« ${ex.t} »`), h('b', null, ex.r)) : null),
+    h('div', { class: 'card' },
+      h('h2', null, 'Combien de fois par jour ?'),
+      h('div', { class: 'ob-opts', role: 'radiogroup' }, OPTIONS.map(([t, d, l]) => {
+        const on = same(hs, l);
+        return h('button', { class: 'ob-opt' + (on ? ' on' : ''), role: 'radio', 'aria-checked': on ? 'true' : 'false', onclick: () => setHours(l) },
+          h('span', { class: 'ob-radio' }), h('span', null, h('b', null, t), h('small', null, d)));
+      })),
+      h('details', { class: 'more-hours', open: autre }, h('summary', null, 'Choisir les heures une par une'), grid),
+      autre ? h('p', { class: 'small' }, h('b', null, `${hs.length} verset${hs.length > 1 ? 's' : ''} par jour`), ' : ', hs.map(x => `${pad(x)} h`).join(', ')) : null,
+      h('p', { class: 'small muted' }, 'Vous pourrez changer cela à tout moment dans Réglages.'),
+      h('button', { class: 'btn block', onclick: () => obGo(3) }, 'Continuer ›'))];
+}
+// Étape 3 : date de départ, rappels, notifications, puis démarrage
+function obPlan() {
+  const t = today(), lundi = nextMonday(addDays(t, 1));
+  const auj = t.getDay() === 0 ? addDays(t, 1) : t; // pas de lecture le dimanche
+  if (!V.ob.date) V.ob.date = iso(auj);
+  const choix = [[iso(auj), t.getDay() === 0 ? 'Demain' : 'Aujourd’hui', fmtLong(auj)]];
+  if (iso(lundi) !== iso(auj)) choix.push([iso(lundi), 'Lundi prochain', fmtLong(lundi)]);
+  const autre = !choix.some(c => c[0] === V.ob.date);
+  const dateIn = h('input', { type: 'date', value: V.ob.date, min: iso(addDays(t, -365)), onchange: e => { if (e.target.value) { V.ob.date = e.target.value; rerender(); } } });
+  const hs = myHours();
+  const peutNotif = PUSH_PRET && pushSupported() && !iosSansIcone();
+  const check = (k, label) => h('label', { class: 'ob-check' },
+    h('input', { type: 'checkbox', checked: V.ob[k], onchange: e => { V.ob[k] = e.target.checked; rerender(); } }), h('span', null, ...label));
+  const hourSel = h('select', { 'aria-label': 'Heure du rappel', onclick: e => e.stopPropagation(), onchange: e => { S.lect.h = +e.target.value; save(); } },
+    Array.from({ length: 18 }, (_, k) => k + 5).map(x => h('option', { value: x, selected: x === S.lect.h }, `${pad(x)} h`)));
+  const status = h('p', { class: 'small' });
+  const demarrer = async avecNotif => {
+    let d = parseISO(V.ob.date || iso(auj)); if (d.getDay() === 0) d = addDays(d, 1);
+    S.start = iso(d); S.vOff = !V.ob.vers; S.lect.on = !!(avecNotif && V.ob.lect); save();
+    if (avecNotif && (V.ob.vers || V.ob.lect)) {
+      status.className = 'small muted'; status.textContent = 'Activation des notifications…';
+      try { await pushOn(); } catch (e) { alert('Les notifications n’ont pas pu être activées. Vous pourrez réessayer dans Réglages.'); }
+      if (!pushSub) { S.lect.on = false; save(); }
+    }
+    V.ob = null; V.tab = 'today'; V.day = null; render(); window.scrollTo(0, 0);
+  };
+  return [
+    h('div', { class: 'card' },
+      h('h2', null, 'Votre plan de lecture'),
+      h('p', { class: 'small' }, 'Toute la Bible en ', h('b', null, '312 jours de lecture'), ', du lundi au samedi. Chaque jour : un passage, quelques questions pour méditer et un verset à retenir.'),
+      h('label', { class: 'f' }, 'Quand voulez-vous commencer ?'),
+      h('div', { class: 'ob-opts' }, choix.map(([v, t1, d]) => h('button', { class: 'ob-opt' + (V.ob.date === v ? ' on' : ''), role: 'radio', 'aria-checked': V.ob.date === v ? 'true' : 'false', onclick: () => { V.ob.date = v; rerender(); } },
+        h('span', { class: 'ob-radio' }), h('span', null, h('b', null, t1), h('small', null, d))))),
+      h('details', { class: 'more-hours', open: autre }, h('summary', null, 'Choisir une autre date'), dateIn)),
+    h('div', { class: 'card' },
+      h('h2', null, 'Vos rappels'),
+      check('vers', [h('b', null, 'La Parole de Dieu dans la journée'), h('small', null, `${hs.length} verset${hs.length > 1 ? 's' : ''} par jour : ${hs.map(x => `${pad(x)} h`).join(', ')}`)]),
+      check('lect', [h('b', null, 'Le rappel de la lecture du jour'), h('small', null, 'Du lundi au samedi. Pas de rappel si la lecture est déjà faite.'), h('span', { class: 'ob-hour' }, 'À ', hourSel)]),
+      peutNotif ? h('p', { class: 'small muted' }, 'Pour les recevoir même quand l’appli est fermée, le téléphone va vous demander d’autoriser les notifications : répondez « Autoriser ».')
+        : iosSansIcone() ? h('p', { class: 'small' }, 'Sur iPhone, les notifications ne marchent qu’une fois l’appli installée : dans Safari, touchez Partager, puis « Sur l’écran d’accueil », et ouvrez l’appli depuis son icône. Vous pourrez ensuite les activer dans Réglages.')
+        : h('p', { class: 'small muted' }, 'Ce navigateur ne permet pas les notifications : les versets s’afficheront dans l’appli.'),
+      peutNotif && (V.ob.vers || V.ob.lect)
+        ? [h('button', { class: 'btn block', onclick: e => { e.target.disabled = true; demarrer(true); } }, '🔔 Activer les notifications et commencer'),
+          h('p', { class: 'ob-later' }, h('button', { class: 'sel-link', onclick: () => demarrer(false) }, 'Commencer sans notifications'))]
+        : h('button', { class: 'btn block', onclick: () => demarrer(false) }, 'Commencer mon plan'),
+      status)];
 }
 function startOn(s) {
   if (!s) return;
