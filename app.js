@@ -2486,6 +2486,18 @@ if (window.BIBLE_LSG && window.BIBLE_PLAN) {
 }
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // Mise à jour immédiate : quand une nouvelle version de l'appli est installée, on recharge la page une fois,
+  // pour l'afficher tout de suite (et non à l'ouverture suivante)
+  const avaitVersion = !!navigator.serviceWorker.controller;
+  let recharge = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!avaitVersion || recharge) return;
+    recharge = true;
+    const go = () => { const a = document.activeElement; if (a && a.matches && a.matches('input,textarea,select')) { setTimeout(go, 3000); return; } location.reload(); };
+    go();
+  });
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(reg => {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {}));
 }
 })();
