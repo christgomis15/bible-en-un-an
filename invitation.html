@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bible en un an · Installer l’application</title>
+<meta name="description" content="Lire toute la Bible en un an, recevoir un verset d’encouragement dans la journée, prier avec la Parole. Gratuit, sans inscription. Voici comment l’installer sur votre téléphone.">
+<meta property="og:title" content="Bible en un an">
+<meta property="og:description" content="Une lecture par jour, un verset d’encouragement, des prières et des jeux. Gratuit et sans inscription : voici comment l’installer sur votre téléphone.">
+<meta property="og:image" content="https://bible-en-un-an.vercel.app/invitation/apercu.png">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="500">
+<meta property="og:url" content="https://bible-en-un-an.vercel.app/invitation.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta name="theme-color" content="#2f6b4f">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+@font-face{font-family:"Plus Jakarta Sans";src:url(fonts/jakarta.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Cormorant;src:url(fonts/cormorant-italic.woff2) format("woff2");font-style:italic;font-display:swap}
+:root{--bg:#f2f5f1;--card:#fff;--ink:#17241d;--muted:#5c6d63;--line:#e1e8e3;--brand:#2f6b4f;--brand-soft:#dcefe2;--gold:#c9a24a;--navy:#2b3466}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:680px;margin:0 auto;padding:0 16px 40px}
+h1,h2,h3{font-family:"Plus Jakarta Sans",system-ui,sans-serif;line-height:1.2;margin:0}
+h2{font-size:1.35rem;font-weight:800;margin:0 0 10px;letter-spacing:-.01em}
+h3{font-size:1rem;font-weight:700}
+p{margin:6px 0}
+a{color:var(--brand)}
+.card{background:var(--card);border-radius:22px;padding:20px 18px;margin:16px 0;box-shadow:0 1px 2px rgba(23,36,29,.05),0 8px 24px rgba(23,36,29,.06)}
+.muted{color:var(--muted)}
+.small{font-size:.9rem}
+
+/* En-tête */
+.hero{background:radial-gradient(120% 90% at 85% 0%,#3f8a65 0%,#2f6b4f 45%,#24563f 100%);color:#fff;margin:0 -16px;padding:28px 20px 30px;text-align:center}
+.hero img{width:88px;height:88px;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.hero h1{font-size:2rem;font-weight:800;margin:14px 0 6px;letter-spacing:-.02em}
+.hero .tag{font-size:1.05rem;opacity:.95;max-width:30em;margin:0 auto}
+.hero blockquote{font-family:Cormorant,Georgia,serif;font-style:italic;font-size:1.2rem;margin:16px auto 0;max-width:26em;opacity:.95}
+.hero blockquote small{display:block;font-family:Inter,sans-serif;font-style:normal;font-size:.8rem;opacity:.8;margin-top:2px}
+.badges{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.badges span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:5px 12px;font-size:.85rem;font-weight:600}
+
+/* Avertissement navigateur intégré */
+.inapp{display:none;background:#fff4d6;border:1px solid #f0d58a;border-radius:16px;padding:12px 14px;margin:16px 0 0;font-size:.95rem}
+.inapp.on{display:block}
+
+/* Ce qu'on y trouve */
+.feats{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:14px}
+.feats li{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center}
+.feats .ic{width:44px;height:44px;border-radius:14px;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;font-size:1.35rem}
+.feats b{display:block;font-family:"Plus Jakarta Sans",sans-serif}
+.feats small{display:block;color:var(--muted);font-size:.88rem;line-height:1.45}
+.shots{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 12px;margin:14px -4px 0;-webkit-overflow-scrolling:touch}
+.shots figure{flex:none;width:58%;max-width:220px;margin:0;scroll-snap-align:start}
+.shots img{width:100%;display:block;border-radius:18px;border:6px solid #1d2420;box-shadow:0 6px 18px rgba(0,0,0,.15);background:#fff}
+.shots figcaption{font-size:.8rem;color:var(--muted);text-align:center;margin-top:6px;font-weight:600}
+
+/* Onglets des téléphones */
+.tabs{display:flex;gap:6px;background:var(--bg);border-radius:14px;padding:4px;margin:12px 0 4px}
+.tabs button{flex:1;border:0;background:transparent;font:inherit;font-weight:700;font-size:.9rem;color:var(--muted);padding:9px 6px;border-radius:10px;cursor:pointer}
+.tabs button.on{background:var(--card);color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.pane{display:none}
+.pane.on{display:block}
+.detecte{font-size:.85rem;color:var(--brand);font-weight:600;margin:8px 0 0;min-height:1.2em}
+
+/* Étapes illustrées */
+.steps{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:18px;counter-reset:st}
+.steps>li{counter-increment:st;display:grid;grid-template-columns:1fr 132px;gap:14px;align-items:center}
+.steps .txt{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start}
+.steps .txt::before{content:counter(st);width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-family:"Plus Jakarta Sans",sans-serif}
+.steps .txt p{margin:2px 0 0}
+.kbd{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 5px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-weight:800;vertical-align:middle;line-height:1}
+.kbd svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Mini-écrans dessinés */
+.ph{width:132px;height:150px;border-radius:16px;border:3px solid #1d2420;background:#fafbfa;position:relative;overflow:hidden;font-size:9px;line-height:1.25;color:#333}
+.ph .bar{height:22px;background:#eef1ef;display:flex;align-items:center;gap:4px;padding:0 6px;border-bottom:1px solid #dde3df}
+.ph .url{flex:1;height:12px;border-radius:6px;background:#fff;border:1px solid #d6ddd8;font-size:7px;color:#888;display:flex;align-items:center;padding-left:4px;overflow:hidden;white-space:nowrap}
+.ph .dots{font-weight:900;font-size:13px;width:16px;text-align:center;border-radius:50%}
+.hl{outline:2.5px solid #e5484d;outline-offset:1px;border-radius:5px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{outline-color:rgba(229,72,77,.35)}}
+@media (prefers-reduced-motion:reduce){.hl{animation:none}}
+.ph .page{padding:6px}
+.ph .line{height:5px;border-radius:3px;background:#e2e7e4;margin:5px 0}
+.ph .menu{position:absolute;right:4px;top:20px;width:96px;background:#fff;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.2);padding:3px 0}
+.ph .menu div{padding:4px 7px;white-space:nowrap}
+.ph .menu .hl{margin:1px 3px;padding:3px 4px;background:#fff3f3;font-weight:700}
+.ph .home{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:16px 9px}
+.ph .app{aspect-ratio:1;border-radius:7px;background:#d7ddd9}
+.ph .app.me{background:url(icons/icon-192.png) center/cover}
+.ph .lbl{font-size:6.5px;text-align:center;margin-top:-4px;color:#555;grid-column:span 1}
+.ph .bottom{position:absolute;left:0;right:0;bottom:0;height:24px;background:#eef1ef;border-top:1px solid #dde3df;display:flex;align-items:center;justify-content:space-around;font-size:11px}
+.ph .bottom svg{width:13px;height:13px;fill:none;stroke:#2563eb;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ph .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:12px 12px 0 0;box-shadow:0 -4px 14px rgba(0,0,0,.15);padding:6px 6px 8px}
+.ph .sheet div{padding:4px 5px;border-bottom:1px solid #eee}
+.ph .sheet .hl{background:#fff3f3;font-weight:700;border-bottom:0}
+.ph .dlg{position:absolute;left:0;right:0;top:0;background:#fff;height:100%}
+.ph .dlg .top{display:flex;justify-content:space-between;padding:7px 7px;border-bottom:1px solid #eee;font-weight:700}
+.ph .dlg .top .add{color:#2563eb;padding:0 3px}
+.ph .dlg .row{display:flex;gap:6px;align-items:center;padding:8px 7px}
+.ph .dlg .row i{width:22px;height:22px;border-radius:6px;background:url(icons/icon-192.png) center/cover;flex:none}
+.ph .note{position:absolute;left:6px;right:6px;bottom:8px;text-align:center;font-weight:700;color:var(--brand);font-size:8px}
+
+/* Bouton principal */
+.cta{display:block;text-align:center;background:var(--brand);color:#fff;text-decoration:none;font-family:"Plus Jakarta Sans",sans-serif;font-weight:800;font-size:1.1rem;padding:15px 18px;border-radius:16px;margin:14px 0 6px;box-shadow:0 6px 16px rgba(47,107,79,.3)}
+.cta small{display:block;font-family:Inter,sans-serif;font-weight:500;font-size:.8rem;opacity:.9}
+.share{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.share button,.share a{font:inherit;font-weight:700;font-size:.9rem;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:9px 14px;cursor:pointer;text-decoration:none}
+
+/* Premier lancement */
+.first{counter-reset:f;list-style:none;padding:0;margin:6px 0 0;display:grid;gap:10px}
+.first li{counter-increment:f;display:grid;grid-template-columns:26px 1fr;gap:10px}
+.first li::before{content:counter(f);width:24px;height:24px;border-radius:8px;background:var(--brand-soft);color:var(--brand);font-weight:800;font-size:.85rem;display:flex;align-items:center;justify-content:center}
+footer{text-align:center;font-size:.85rem;color:var(--muted);margin-top:24px}
+@media (max-width:380px){.steps>li{grid-template-columns:1fr 112px}.ph{width:112px;height:132px}.hero h1{font-size:1.75rem}}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <img src="icons/icon-192.png" alt="" width="88" height="88">
+    <h1>Bible en un an</h1>
+    <p class="tag">Lire toute la Bible en une année, et garder la Parole de Dieu dans son cœur, chaque jour.</p>
+    <div class="badges"><span>Gratuit</span><span>Sans inscription</span><span>Sans publicité</span></div>
+    <blockquote>«&nbsp;Ta parole est une lampe à mes pieds, et une lumière sur mon sentier&nbsp;»<small>Psaume 119:105</small></blockquote>
+  </header>
+
+  <div class="inapp" id="inapp">
+    <b>⚠️ Ouvrez d’abord cette page dans votre navigateur.</b><br>
+    Vous l’avez ouverte depuis une autre application (WhatsApp, Facebook…), qui ne permet pas d’installer. Touchez le menu <span class="kbd">⋮</span> ou <span class="kbd">⋯</span> en haut, puis <b>« Ouvrir dans le navigateur »</b> (Chrome, ou Safari sur iPhone).
+  </div>
+
+  <section class="card">
+    <h2>Ce que vous y trouverez</h2>
+    <ul class="feats">
+      <li><span class="ic">📖</span><div><b>Une lecture par jour</b><small>Toute la Bible en 312 jours, du lundi au samedi, 8 à 16 minutes par jour. Dans l’ordre, le Nouveau Testament d’abord, ou un mélange des deux.</small></div></li>
+      <li><span class="ic">✨</span><div><b>La Parole de Dieu dans la journée</b><small>Un court verset d’encouragement, aux heures que vous choisissez, pour remplir votre cœur de sa Parole.</small></div></li>
+      <li><span class="ic">🙏</span><div><b>Prier avec la Parole</b><small>Des versets et des prières pour adorer, remercier, intercéder pour ses enfants et sa famille.</small></div></li>
+      <li><span class="ic">🎯</span><div><b>Des jeux</b><small>Un quiz et des versets à compléter pour retenir ce qu’on lit.</small></div></li>
+    </ul>
+    <div class="shots" aria-label="Aperçu de l’application">
+      <figure><img src="invitation/accueil.png" alt="Écran de bienvenue de l’application" loading="lazy"><figcaption>La bienvenue</figcaption></figure>
+      <figure><img src="invitation/aujourdhui.png" alt="La page Aujourd’hui avec le verset et la lecture du jour" loading="lazy"><figcaption>Aujourd’hui</figcaption></figure>
+      <figure><img src="invitation/priere.png" alt="Prier avec la Parole : un verset et sa prière" loading="lazy"><figcaption>Prier avec la Parole</figcaption></figure>
+      <figure><img src="invitation/bible.png" alt="Les 66 livres de la Bible" loading="lazy"><figcaption>Toute la Bible</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="card" id="installer">
+    <h2>L’installer en 1 minute</h2>
+    <p class="small muted">L’application s’ajoute sur l’écran d’accueil de votre téléphone, comme les autres : elle a son icône, s’ouvre en plein écran et marche même sans internet.</p>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-p="android" class="on">Android</button>
+      <button role="tab" data-p="samsung">Samsung Internet</button>
+      <button role="tab" data-p="ios">iPhone</button>
+    </div>
+    <p class="detecte" id="detecte"></p>
+
+    <div class="pane on" data-p="android">
+      <ol class="steps">
+        <li><div class="txt"><p>Ouvrez le lien dans <b>Chrome</b>, puis touchez le menu <span class="kbd">⋮</span> en haut à droite.</p></div>
+          <div class="ph" aria-hidden="true"><div class="bar"><div class="url">bible-en-un-an.vercel.app</div><span class="dots hl">⋮</span></div><div class="page"><div class="line" style="width:70%"></div><div class="line"></div><div class="line" style="width:85%"></div><div class="line" style="width:60%"></div></div></div></li>
+        <li><div class="txt"><p>Touchez <b>« Installer l’application »</b> (ou « Ajouter à l’écran d’accueil »), puis <b>« Installer »</b>.</p></div>
+          <div class="ph" aria-hidden="true"><div class="bar"><div class="url">bible-en-un-an.vercel.app</div><span class="dots">⋮</span></div><div class="menu"><div>Nouvel onglet</div><div>Favoris</div><div>Historique</div><div class="hl">Installer l’application</div><div>Partager…</div></div></div></li>
+        <li><div class="txt"><p>L’icône <b>Bible en un an</b> apparaît sur l’écran d’accueil. <b>Ouvrez toujours l’appli par cette icône.</b></p></div>
+          <div class="ph" aria-hidden="true"><div class="home"><i class="app"></i><i class="app"></i><i class="app"></i><i class="app"></i><i class="app"></i><i class="app me hl"></i><i class="app"></i><i class="app"></i></div><div class="note">Bible en un an</div></div></li>
+      </ol>
+    </div>
+
+    <div class="pane" data-p="samsung">
+      <ol class="steps">
+        <li><div class="txt"><p>Dans <b>Samsung Internet</b>, touchez le menu <span class="kbd">≡</span> en bas à droite.</p></div>
+          <div class="ph" aria-hidden="true"><div class="bar"><div class="url">bible-en-un-an.vercel.app</div></div><div class="page"><div class="line" style="width:70%"></div><div class="line"></div><div class="line" style="width:85%"></div></div><div class="bottom"><span>‹</span><span>›</span><span>⌂</span><span>❐</span><span class="hl" style="font-weight:900;padding:0 3px">≡</span></div></div></li>
+        <li><div class="txt"><p>Touchez <b>« Ajouter la page à »</b>, puis <b>« Écran d’accueil »</b>, et confirmez.</p></div>
+          <div class="ph" aria-hidden="true"><div class="sheet"><div>Favoris</div><div class="hl">Ajouter la page à</div><div>Écran d’accueil</div><div>Partager</div></div></div></li>
+        <li><div class="txt"><p>Ouvrez l’appli depuis sa nouvelle <b>icône</b>.</p></div>
+          <div class="ph" aria-hidden="true"><div class="home"><i class="app"></i><i class="app"></i><i class="app"></i><i class="app"></i><i class="app"></i><i class="app me hl"></i><i class="app"></i><i class="app"></i></div><div class="note">Bible en un an</div></div></li>
+      </ol>
+    </div>
+
+    <div class="pane" data-p="ios">
+      <ol class="steps">
+        <li><div class="txt"><p>Ouvrez le lien dans <b>Safari</b> (pas Chrome), puis touchez le bouton <b>Partager</b> <span class="kbd"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span> en bas.</p></div>
+          <div class="ph" aria-hidden="true"><div class="page" style="padding-top:10px"><div class="line" style="width:70%"></div><div class="line"></div><div class="line" style="width:85%"></div><div class="line" style="width:60%"></div></div><div class="bottom"><span style="color:#2563eb">‹</span><span style="color:#2563eb">›</span><span class="hl" style="padding:1px 3px"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></span><span style="color:#2563eb">▢</span><span style="color:#2563eb">⧉</span></div></div></li>
+        <li><div class="txt"><p>Faites défiler et touchez <b>« Sur l’écran d’accueil »</b>.</p></div>
+          <div class="ph" aria-hidden="true"><div class="sheet"><div>Copier</div><div>Ajouter aux favoris</div><div class="hl">Sur l’écran d’accueil ⊞</div><div>Imprimer</div></div></div></li>
+        <li><div class="txt"><p>Touchez <b>« Ajouter »</b>, en haut à droite.</p></div>
+          <div class="ph" aria-hidden="true"><div class="dlg"><div class="top"><span style="color:#2563eb;font-weight:400">Annuler</span><span class="add hl">Ajouter</span></div><div class="row"><i></i><span>Bible en un an</span></div></div></div></li>
+        <li><div class="txt"><p>Ouvrez l’appli depuis sa nouvelle <b>icône</b>. Sur iPhone, installez-la <b>avant de commencer</b> : l’appli installée ne retrouve pas ce qui a été fait dans Safari.</p></div>
+          <div class="ph" aria-hidden="true"><div class="home"><i class="app"></i><i class="app"></i><i class="app"></i><i class="app"></i><i class="app"></i><i class="app me hl"></i><i class="app"></i><i class="app"></i></div><div class="note">Bible en un an</div></div></li>
+      </ol>
+    </div>
+
+    <a class="cta" href="./">Ouvrir Bible en un an<small>puis suivez les étapes ci-dessus pour l’installer</small></a>
+  </section>
+
+  <section class="card">
+    <h2>À la première ouverture</h2>
+    <p class="small muted">L’application vous guide en 4 petites étapes :</p>
+    <ol class="first">
+      <li><span><b>Bienvenue</b> : ce que propose l’application.</span></li>
+      <li><span><b>Votre profil</b> : votre prénom et un <b>code personnel</b> à garder (envoyez-le-vous sur WhatsApp). Avec lui, vous retrouvez votre progression sur un autre téléphone, une tablette ou un ordinateur.</span></li>
+      <li><span><b>La Parole de Dieu dans la journée</b> : pourquoi recevoir un verset, et combien de fois par jour.</span></li>
+      <li><span><b>Votre plan et vos rappels</b> : par où commencer, quand commencer, puis <b>« Activer les notifications et commencer »</b>. Répondez <b>« Autoriser »</b> quand le téléphone le demande.</span></li>
+    </ol>
+  </section>
+
+  <section class="card" style="text-align:center">
+    <h2>Partager avec un proche</h2>
+    <p class="small muted">Envoyez cette page à ceux qui voudraient lire la Bible avec vous.</p>
+    <div class="share">
+      <a id="wa" href="#" target="_blank" rel="noopener">WhatsApp</a>
+      <button id="cp" type="button">Copier le lien</button>
+    </div>
+  </section>
+
+  <footer><a href="confidentialite.html">Politique de confidentialité</a> · Aucune donnée personnelle collectée</footer>
+</main>
+<script>
+(function () {
+  var ua = navigator.userAgent;
+  var inapp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|Snapchat|GSA\//.test(ua);
+  var ios = /iPhone|iPad|iPod/.test(ua) || (ua.indexOf('Macintosh') > -1 && 'ontouchend' in document);
+  var p = ios ? 'ios' : /SamsungBrowser/.test(ua) ? 'samsung' : 'android';
+  if (inapp) document.getElementById('inapp').className = 'inapp on';
+  function choisir(x) {
+    document.querySelectorAll('.tabs button').forEach(function (b) { b.className = b.getAttribute('data-p') === x ? 'on' : ''; b.setAttribute('aria-selected', b.getAttribute('data-p') === x); });
+    document.querySelectorAll('.pane').forEach(function (d) { d.className = 'pane' + (d.getAttribute('data-p') === x ? ' on' : ''); });
+  }
+  document.querySelectorAll('.tabs button').forEach(function (b) { b.addEventListener('click', function () { choisir(b.getAttribute('data-p')); }); });
+  choisir(p);
+  if (/Android|iPhone|iPad|iPod/.test(ua)) document.getElementById('detecte').textContent = '✓ Étapes pour votre téléphone (' + (p === 'ios' ? 'iPhone' : p === 'samsung' ? 'Samsung Internet' : 'Android') + ')';
+  var url = 'https://bible-en-un-an.vercel.app/invitation.html';
+  var texte = 'Je lis la Bible avec l’appli « Bible en un an » 📖 : une lecture par jour, un verset d’encouragement dans la journée, des prières et des jeux. C’est gratuit et sans inscription. Pour l’installer sur ton téléphone : ' + url;
+  document.getElementById('wa').href = 'https://wa.me/?text=' + encodeURIComponent(texte);
+  var cp = document.getElementById('cp');
+  cp.addEventListener('click', function () {
+    var ok = function () { cp.textContent = 'Lien copié ✓'; setTimeout(function () { cp.textContent = 'Copier le lien'; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, function () { prompt('Lien à copier :', url); });
+    else prompt('Lien à copier :', url);
+  });
+})();
+</script>
+</body>
+</html>

@@ -306,6 +306,7 @@ function obAccueil() {
       h('div', { class: 'kicker' }, 'Bible en un an'),
       h('h2', null, 'Bienvenue 👋'),
       h('p', null, 'Cette appli vous accompagne pour ', h('b', null, 'lire toute la Bible en une année'), ' et pour garder la Parole de Dieu dans votre cœur, chaque jour.')),
+    installBox({ accueil: true }),
     h('div', { class: 'card' },
       h('ul', { class: 'ob-list' },
         item('📖', 'Une lecture par jour', '312 jours, du lundi au samedi, 8 à 16 minutes. Le dimanche pour se reposer.'),
@@ -1086,7 +1087,7 @@ function viewToday() {
   if (onToday) {
     const top = [helloBlock(), hourCard()];
     if (cur && cur.k === 'day') top.push(todayHero(cur.n), miniStats());
-    top.push(priTodayCard());
+    top.push(priTodayCard(), installRappel());
     out.unshift(...top); scheduleHourRefresh();
   }
   return out;
@@ -2159,6 +2160,7 @@ function viewSettings() {
   const fileIn = h('input', { type: 'file', accept: 'application/json', style: 'display:none', onchange: importData });
   return [
     profilCard(),
+    inviteCard(),
     ...installCard(),
     themeCard(),
     ...pushCard(),
@@ -2283,8 +2285,8 @@ function catsCard() {
 
 /* ---------- Installation sur l'écran d'accueil ---------- */
 let installEvt = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (V.tab === 'settings') render(); });
-window.addEventListener('appinstalled', () => { installEvt = null; if (V.tab === 'settings') render(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (V.tab === 'settings' || V.tab === 'today' || !S.start) rerender(); });
+window.addEventListener('appinstalled', () => { installEvt = null; INSTALL_OK = true; if (V.tab === 'settings' || V.tab === 'today' || !S.start) rerender(); });
 function installCard() {
   if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return [];
   const ua = navigator.userAgent;
@@ -2302,6 +2304,71 @@ function installCard() {
     body = [h('p', { class: 'muted small' }, 'Dans Chrome, touchez le menu ⋮ en haut à droite, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».')];
   }
   return [h('div', { class: 'card' }, h('h2', null, 'Installer sur le téléphone'), ...body)];
+}
+
+/* ---------- Installer l'appli sur l'écran d'accueil (dès la première ouverture dans le navigateur) ---------- */
+const estInstallee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function plateforme() {
+  const ua = navigator.userAgent;
+  if (/FBAN|FBAV|Instagram|Line\/|WhatsApp|Snapchat|GSA\//.test(ua)) return 'inapp';
+  if (/iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && 'ontouchend' in document)) return 'ios';
+  if (/SamsungBrowser/.test(ua)) return 'samsung';
+  if (/Android/.test(ua)) return 'android';
+  return 'ordi';
+}
+const ICO_MENU = () => h('span', { class: 'kbd' }, '⋮');
+const ICO_PARTAGE = () => h('span', { class: 'kbd', 'aria-label': 'Partager' }, svgIcon('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>'));
+function etapesInstall(p) {
+  const li = (...k) => h('li', null, h('span', null, ...k));
+  if (p === 'ios') return h('ol', { class: 'inst-steps' },
+    li('Touchez le bouton ', h('b', null, 'Partager '), ICO_PARTAGE(), ' en bas de Safari.'),
+    li('Faites défiler, puis touchez ', h('b', null, '« Sur l’écran d’accueil »'), '.'),
+    li('Touchez ', h('b', null, '« Ajouter »'), ', en haut à droite.'),
+    li('Ouvrez l’appli depuis sa nouvelle ', h('b', null, 'icône'), '.'));
+  if (p === 'samsung') return h('ol', { class: 'inst-steps' },
+    li('Touchez le menu ', h('span', { class: 'kbd' }, '≡'), ' en bas à droite.'),
+    li('Touchez ', h('b', null, '« Ajouter la page à »'), ', puis ', h('b', null, '« Écran d’accueil »'), '.'),
+    li('Ouvrez l’appli depuis sa nouvelle ', h('b', null, 'icône'), '.'));
+  return h('ol', { class: 'inst-steps' },
+    li('Touchez le menu ', ICO_MENU(), ' en haut à droite de Chrome.'),
+    li('Touchez ', h('b', null, '« Installer l’application »'), ' (ou « Ajouter à l’écran d’accueil »).'),
+    li('Confirmez, puis ouvrez l’appli depuis sa nouvelle ', h('b', null, 'icône'), '.'));
+}
+// Carte d'installation : bouton direct quand le navigateur le permet, sinon les étapes pour ce téléphone
+function installBox(opts = {}) {
+  if (estInstallee()) return null;
+  const p = plateforme();
+  if (p === 'ordi' && !installEvt) return null; // ordinateur sans installation possible : rien à proposer
+  const titre = h('h2', null, '📲 Installez l’application');
+  const pourquoi = h('p', { class: 'small' }, 'Elle aura son ', h('b', null, 'icône sur l’écran d’accueil'), ', s’ouvrira en plein écran, marchera ', h('b', null, 'même sans internet'), ' et pourra vous envoyer les notifications. C’est gratuit et cela prend une minute.');
+  const corps = [];
+  if (installEvt) corps.push(h('button', { class: 'btn block', onclick: async () => { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; if (r && r.outcome === 'accepted') INSTALL_OK = true; render(); } }, 'Installer l’application'));
+  else if (INSTALL_OK) corps.push(h('p', { class: 'small ok-txt' }, '✓ Application installée. Ouvrez-la désormais depuis son icône sur l’écran d’accueil.'));
+  else if (p === 'inapp') corps.push(h('p', { class: 'small' }, h('b', null, 'Vous êtes dans le navigateur d’une autre application'), ' (WhatsApp, Facebook…), qui ne permet pas d’installer. Touchez le menu ', ICO_MENU(), ' ou ', h('span', { class: 'kbd' }, '⋯'), ', puis ', h('b', null, '« Ouvrir dans le navigateur »'), ' (Chrome, ou Safari sur iPhone).'));
+  else corps.push(etapesInstall(p));
+  if (p === 'ios' && opts.accueil) corps.push(h('p', { class: 'small ob-warn' }, '⚠️ Sur iPhone, installez l’appli ', h('b', null, 'avant de commencer'), ' : l’appli installée ne retrouve pas ce que vous faites dans Safari.'));
+  const masquer = opts.masquable ? h('p', { class: 'ob-later' }, h('button', { class: 'sel-link', onclick: () => { try { localStorage.setItem('bible-an-install-masque', '1'); } catch (e) {} rerender(); } }, 'Ne plus afficher')) : null;
+  return h('div', { class: 'card inst-card' }, titre, pourquoi, ...corps, masquer);
+}
+let INSTALL_OK = false;
+// Sur la page Aujourd'hui : rappel discret tant que l'appli n'est pas installée (on peut le masquer)
+function installRappel() {
+  let masque = false; try { masque = localStorage.getItem('bible-an-install-masque') === '1'; } catch (e) {}
+  return masque ? null : installBox({ masquable: true });
+}
+
+/* ---------- Inviter un proche ---------- */
+const INVITATION = `${SITE}/invitation.html`;
+const TEXTE_INVITATION = `Je lis la Bible avec l’appli « Bible en un an » 📖 : une lecture par jour, un verset d’encouragement dans la journée, des prières et des jeux. C’est gratuit et sans inscription. Pour l’installer sur ton téléphone : ${INVITATION}`;
+function inviteCard() {
+  const copy = h('button', { class: 'btn alt', onclick: async () => { try { await navigator.clipboard.writeText(TEXTE_INVITATION); copy.textContent = 'Copié ✓'; setTimeout(() => { copy.textContent = 'Copier le message'; }, 1500); } catch (e) { prompt('Message à envoyer :', TEXTE_INVITATION); } } }, 'Copier le message');
+  return h('div', { class: 'card' },
+    h('h2', null, 'Inviter un proche'),
+    h('p', { class: 'small muted' }, 'Envoyez l’appli à vos proches : le lien ouvre une page qui explique, pas à pas, comment l’installer sur leur téléphone.'),
+    h('p', null,
+      h('button', { class: 'btn', onclick: () => window.open('https://wa.me/?text=' + encodeURIComponent(TEXTE_INVITATION), '_blank', 'noopener') }, 'Inviter sur WhatsApp'),
+      navigator.share ? h('button', { class: 'btn alt', onclick: () => navigator.share({ title: 'Bible en un an', text: TEXTE_INVITATION }).catch(() => {}) }, 'Autre…') : copy),
+    navigator.share ? h('p', { class: 'small' }, copy) : null);
 }
 
 /* ---------- Notifications : la parole de Dieu aux heures choisies ---------- */
